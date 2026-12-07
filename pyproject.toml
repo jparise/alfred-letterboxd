@@ -28,7 +28,7 @@ dev = [
     "pytest==8.4.2",
     "pytest-cov==7.1.0",
     "ruff==0.17.0",
-    "ty==1.0.0",
+    "ty==1.1.0",
 ]
 
 [tool.setuptools.dynamic]
