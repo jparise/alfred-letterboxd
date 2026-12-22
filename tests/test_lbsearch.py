@@ -126,6 +126,16 @@ class TestCache:
 class TestClientRetry:
     """Test LetterboxdClient.search retry behavior"""
 
+    @pytest.mark.skipif(sys.version_info >= (3, 10), reason="http.client offers ALPN itself")
+    def test_offers_alpn(self, urlopen, monkeypatch):
+        alpn = Mock()
+        monkeypatch.setattr("ssl.SSLContext.set_alpn_protocols", alpn)
+        urlopen.return_value = respond_with(b"ok")
+        client = LetterboxdClient()
+        client.search("https://example.com/{}", "q")
+        alpn.assert_any_call(["http/1.1"])
+        assert urlopen.call_args.kwargs["context"] is client.ssl_context
+
     def test_retry_then_succeed(self, urlopen):
         """A retryable status is retried and can succeed"""
         urlopen.side_effect = [http_error(503), respond_with(b"<html>ok</html>")]

@@ -9,6 +9,8 @@ import http.client
 import json
 import os
 import socket
+import ssl
+import sys
 import tempfile
 import time
 import urllib.error
@@ -322,13 +324,19 @@ class LetterboxdClient:
             "sec-fetch-user": "?1",
         }
         self.timeout = timeout
+        self.ssl_context = None
+        if sys.version_info < (3, 10):
+            self.ssl_context = ssl.create_default_context()
+            self.ssl_context.set_alpn_protocols(["http/1.1"])
 
     def search(self, format_url: str, query: str, attempts: int = 2) -> str:
         url = format_url.format(urllib.parse.quote_plus(query.lower()))
         for remaining in reversed(range(max(1, attempts))):
             req = urllib.request.Request(url, headers=self.headers)
             try:
-                with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                with urllib.request.urlopen(
+                    req, timeout=self.timeout, context=self.ssl_context
+                ) as r:
                     return r.read().decode("utf-8")
             except urllib.error.HTTPError as e:
                 if not remaining or e.code not in self.RETRYABLE_STATUSES:
